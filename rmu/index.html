@@ -1,0 +1,2721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#FAFAF7" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<title>Ring Muscle-Up — Skill DNA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAFAF7;
+    --ink: #1A1A1A;
+    --charcoal: #2C2C2C;
+    --graphite: #6B6B6B;
+    --bone: #CFCCC2;
+    --line: #E8E6DF;
+    --accent: #D97757;
+    --sat: env(safe-area-inset-top);
+    --sar: env(safe-area-inset-right);
+    --sab: env(safe-area-inset-bottom);
+    --sal: env(safe-area-inset-left);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body, #root {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+  }
+  canvas { display: block; touch-action: none; }
+  .mono { font-feature-settings: "tnum"; font-variant-numeric: tabular-nums; }
+
+  /* hide scrollbars inside scrolling overlay regions */
+  .noscroll::-webkit-scrollbar { display: none; }
+  .noscroll { scrollbar-width: none; }
+
+  /* keyboard hint key */
+  .kbd {
+    min-width: 46px;
+    text-align: center;
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--charcoal);
+    background: rgba(255,255,255,0.6);
+  }
+
+  /* Entrance fades for overlay chrome */
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  .fade-in { animation: fadeIn 900ms ease-out 500ms both; }
+  .fade-up { animation: fadeSlideUp 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 650ms both; }
+  .fade-card { animation: fadeSlideUp 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 1100ms both; }
+
+  /* ─────────────────────────────────────────────────────────
+     DASHBOARD glitch-in + widget stagger
+     Restrained: one 500ms stutter on the root, then per-widget
+     fade-up staggered 150ms. Big numerals get a brief RGB split
+     via text-shadow that fades to zero.
+     ───────────────────────────────────────────────────────── */
+  @keyframes dash-glitch {
+    0%   { opacity: 0; transform: translate(-6px, 0); filter: blur(3px); clip-path: inset(0 0 0 0); }
+    10%  { opacity: 1; transform: translate(5px, -1px); filter: blur(0); clip-path: inset(10% 0 60% 0); }
+    18%  { transform: translate(-3px, 1px); clip-path: inset(35% 0 25% 0); }
+    26%  { transform: translate(2px, 0); clip-path: inset(0 0 70% 0); }
+    34%  { transform: translate(0, 0); clip-path: inset(0 0 0 0); }
+    100% { opacity: 1; transform: translate(0, 0); clip-path: inset(0 0 0 0); }
+  }
+  @keyframes dash-widget {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes dash-rgb-split {
+    0%   { text-shadow: 2px 0 0 var(--accent), -2px 0 0 rgba(26,26,26,0.5); }
+    40%  { text-shadow: 1.2px 0 0 var(--accent), -1.2px 0 0 rgba(26,26,26,0.3); }
+    100% { text-shadow: 0 0 0 transparent; }
+  }
+  @keyframes bar-fill {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(var(--tgt)); }
+  }
+  @keyframes vbar-fill {
+    from { transform: scaleY(0); }
+    to   { transform: scaleY(var(--tgt)); }
+  }
+  .dash-root {
+    animation: dash-glitch 650ms cubic-bezier(0.25, 0.1, 0.25, 1) both;
+  }
+  .dash-widget {
+    animation: dash-widget 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .dash-widget.d1 { animation-delay: 350ms; }
+  .dash-widget.d2 { animation-delay: 500ms; }
+  .dash-widget.d3 { animation-delay: 650ms; }
+  .dash-widget.d4 { animation-delay: 800ms; }
+  .rgb-split {
+    animation: dash-rgb-split 900ms ease-out both;
+    animation-delay: 400ms;
+  }
+  .bar-fill {
+    transform-origin: left center;
+    animation: bar-fill 1400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: 700ms;
+  }
+  .vbar-fill {
+    transform-origin: center bottom;
+    animation: vbar-fill 1400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: 800ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fade-in, .fade-up, .fade-card,
+    .dash-root, .dash-widget, .rgb-split, .bar-fill, .vbar-fill {
+      animation: none !important;
+    }
+    .bar-fill, .vbar-fill { transform: scaleX(var(--tgt)) scaleY(var(--tgt)); }
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     DASHBOARD layout
+     ───────────────────────────────────────────────────────── */
+  .dash-root {
+    position: absolute; inset: 0;
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+    z-index: 50;
+  }
+  .dash-scroll {
+    position: absolute; inset: 0;
+    overflow-y: auto;
+    padding:
+      calc(38px + var(--sat))
+      calc(48px + var(--sar))
+      calc(38px + var(--sab))
+      calc(48px + var(--sal));
+    -webkit-overflow-scrolling: touch;
+  }
+  .dash-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 44px;
+  }
+  .dash-title {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.28em;
+    color: var(--graphite); text-transform: uppercase;
+  }
+  .dash-name {
+    margin-top: 4px; font-size: 28px; font-weight: 600;
+    color: var(--ink); letter-spacing: -0.02em; line-height: 1;
+  }
+  .dash-close {
+    pointer-events: auto;
+    padding: 9px 14px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.22em;
+    color: var(--charcoal); text-transform: uppercase;
+    background: transparent; border: 1px solid var(--line);
+    border-radius: 8px; cursor: pointer;
+    transition: all 200ms;
+  }
+  .dash-close:hover { background: rgba(217,119,87,0.08); border-color: var(--accent); color: var(--accent); }
+
+  .dash-widget {
+    position: relative;
+    padding: 32px 36px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    margin-bottom: 28px;
+    background: rgba(255,255,255,0.5);
+  }
+  .dash-widget-label {
+    position: absolute; top: -8px; left: 24px;
+    padding: 0 10px;
+    background: var(--bg);
+    font-size: 9px; font-weight: 600; letter-spacing: 0.28em;
+    color: var(--graphite); text-transform: uppercase;
+  }
+  .dash-row { display: flex; gap: 28px; }
+  .dash-row > .dash-widget { flex: 1; margin-bottom: 0; }
+  @media (max-width: 820px) {
+    .dash-scroll {
+      padding:
+        calc(26px + var(--sat))
+        calc(20px + var(--sar))
+        calc(26px + var(--sab))
+        calc(20px + var(--sal));
+    }
+    .dash-header { margin-bottom: 28px; }
+    .dash-widget { padding: 24px 22px; margin-bottom: 20px; }
+    .dash-row { flex-direction: column; gap: 20px; }
+    .dash-row > .dash-widget { margin-bottom: 0; }
+  }
+
+  /* overall progress */
+  .overall-num {
+    font-size: 88px; font-weight: 600; letter-spacing: -0.035em;
+    color: var(--ink); line-height: 0.9; font-feature-settings: "tnum";
+  }
+  .overall-unit { font-size: 0.35em; color: var(--graphite); margin-left: 8px; letter-spacing: 0; }
+  .overall-bar-track {
+    width: 100%; height: 6px; background: var(--line); border-radius: 3px;
+    margin-top: 24px; overflow: hidden;
+  }
+  .overall-bar-fill {
+    height: 100%; background: var(--accent); border-radius: 3px;
+    width: 100%; /* scaled via bar-fill animation */
+  }
+  @media (max-width: 820px) {
+    .overall-num { font-size: 62px; }
+  }
+
+  /* strand matrix */
+  .matrix {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 14px;
+    margin-top: 6px;
+  }
+  .m-col {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .m-bar {
+    position: relative;
+    width: 100%;
+    max-width: 44px;
+    height: 160px;
+    background: var(--line);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .m-bar-fill {
+    position: absolute; left: 0; right: 0; bottom: 0; top: 0;
+    background: var(--accent);
+    width: 100%;
+  }
+  .m-code {
+    font-size: 7.5px; font-weight: 600; letter-spacing: 0.04em;
+    color: var(--charcoal); text-align: center; line-height: 1.3;
+    word-break: break-word; max-width: 100%;
+  }
+  .m-pct {
+    font-size: 12px; font-weight: 600; color: var(--ink);
+    font-feature-settings: "tnum";
+    letter-spacing: -0.01em;
+  }
+  @media (max-width: 820px) {
+    .matrix { gap: 8px; }
+    .m-bar { height: 110px; max-width: 32px; }
+    .m-code { font-size: 9px; }
+    .m-pct { font-size: 11px; }
+  }
+
+  /* mobile skill-tree nav strip */
+  .nav-strip {
+    display: flex; align-items: center; gap: 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(255,255,255,0.5);
+    padding: 10px 6px;
+    margin-top: 14px;
+  }
+  .nav-strip-arrow {
+    pointer-events: auto;
+    flex-shrink: 0;
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    background: none; border: none;
+    cursor: pointer; color: var(--charcoal);
+    font-size: 16px; border-radius: 8px;
+    transition: background 150ms, color 150ms;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-strip-arrow:active { background: rgba(217,119,87,0.12); color: var(--accent); }
+  .nav-strip-dots {
+    flex: 1; display: flex; justify-content: space-around; align-items: flex-start;
+    padding: 0 2px;
+  }
+  .nav-strip-dot-col {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+
+  /* desktop card toggle */
+  .card-toggle {
+    pointer-events: auto;
+    position: absolute;
+    padding: 8px 12px;
+    font-size: 9px; font-weight: 600; letter-spacing: 0.22em;
+    color: var(--charcoal); text-transform: uppercase;
+    background: rgba(255,255,255,0.72);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid var(--line);
+    border-radius: 10px; cursor: pointer;
+    transition: all 200ms;
+    z-index: 10;
+    min-height: 36px;
+  }
+  .card-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* diagnostic + focus text */
+  .dtag {
+    font-size: 36px; font-weight: 600; letter-spacing: -0.022em;
+    color: var(--ink); line-height: 1;
+  }
+  .dtag.accent { color: var(--accent); }
+  .dsub {
+    font-size: 11px; font-weight: 500; color: var(--graphite);
+    letter-spacing: 0.04em; margin-top: 10px; line-height: 1.5;
+  }
+  @media (max-width: 820px) {
+    .dtag { font-size: 26px; }
+  }
+
+  /* corner brackets (HUD affordance) */
+  .bracket {
+    position: absolute; width: 14px; height: 14px; border-color: var(--accent);
+    pointer-events: none;
+  }
+  .bracket.tl { top: -1px; left: -1px; border-top: 1px solid; border-left: 1px solid; }
+  .bracket.tr { top: -1px; right: -1px; border-top: 1px solid; border-right: 1px solid; }
+  .bracket.bl { bottom: -1px; left: -1px; border-bottom: 1px solid; border-left: 1px solid; }
+  .bracket.br { bottom: -1px; right: -1px; border-bottom: 1px solid; border-right: 1px solid; }
+
+  /* scan-line film-grain hint — very subtle, only on dashboard */
+  .dash-root::after {
+    content: '';
+    position: absolute; inset: 0;
+    pointer-events: none;
+    background-image: repeating-linear-gradient(
+      0deg,
+      rgba(26,26,26,0.015) 0,
+      rgba(26,26,26,0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    mix-blend-mode: multiply;
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     TEST FLOW — 7-step walkthrough
+     Rendered above the helix canvas. Each slide fades in,
+     the helix stays visible behind a thin paper scrim so the
+     athlete can see the strand they're about to rate.
+     ───────────────────────────────────────────────────────── */
+  .test-root {
+    position: absolute; inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    display: flex; flex-direction: column;
+    background: linear-gradient(180deg, rgba(250,250,247,0.88) 0%, rgba(250,250,247,0.62) 35%, rgba(250,250,247,0.38) 65%, rgba(250,250,247,0.88) 100%);
+    backdrop-filter: saturate(140%) blur(2px);
+    -webkit-backdrop-filter: saturate(140%) blur(2px);
+  }
+  .test-header {
+    pointer-events: auto;
+    padding:
+      calc(32px + var(--sat))
+      calc(44px + var(--sar))
+      22px
+      calc(44px + var(--sal));
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 20px;
+  }
+  .test-step {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.28em;
+    color: var(--graphite); text-transform: uppercase;
+  }
+  .test-name {
+    margin-top: 6px;
+    font-size: 38px; font-weight: 600;
+    color: var(--ink); letter-spacing: -0.022em; line-height: 1;
+  }
+  .test-code {
+    margin-top: 8px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.24em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  .test-close {
+    pointer-events: auto;
+    padding: 9px 14px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.22em;
+    color: var(--charcoal); text-transform: uppercase;
+    background: rgba(255,255,255,0.7);
+    border: 1px solid var(--line);
+    border-radius: 8px; cursor: pointer;
+    transition: all 200ms;
+  }
+  .test-close:hover { background: rgba(217,119,87,0.08); border-color: var(--accent); color: var(--accent); }
+
+  .test-body {
+    flex: 1;
+    pointer-events: auto;
+    overflow-y: auto;
+    padding:
+      10px
+      calc(44px + var(--sar))
+      24px
+      calc(44px + var(--sal));
+    display: flex; flex-direction: column; gap: 14px;
+    max-width: 820px; width: 100%;
+    margin: 0 auto;
+  }
+  .test-prompt {
+    font-size: 12px; font-weight: 500; color: var(--graphite);
+    letter-spacing: 0.02em; line-height: 1.55;
+    margin-bottom: 6px;
+    max-width: 620px;
+  }
+  .test-level {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 22px;
+    background: rgba(255,255,255,0.72);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: fadeSlideUp 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .test-level:hover {
+    border-color: rgba(217,119,87,0.45);
+    transform: translateY(-1px);
+    box-shadow: 0 1px 2px rgba(26,26,26,0.04), 0 10px 28px rgba(26,26,26,0.06);
+  }
+  .test-level.selected {
+    border-color: var(--accent);
+    background: rgba(217,119,87,0.06);
+    box-shadow: 0 1px 2px rgba(26,26,26,0.04), 0 10px 32px rgba(217,119,87,0.12);
+  }
+  .test-level-num {
+    font-family: 'Inter'; font-variant-numeric: tabular-nums;
+    font-size: 28px; font-weight: 600; color: var(--ink);
+    letter-spacing: -0.022em; line-height: 1; text-align: center;
+  }
+  .test-level.selected .test-level-num { color: var(--accent); }
+  .test-level-body {
+    min-width: 0;
+  }
+  .test-level-std {
+    font-size: 14px; font-weight: 500; color: var(--charcoal);
+    line-height: 1.5;
+  }
+  .test-level-form {
+    margin-top: 4px;
+    font-size: 11px; font-weight: 400; color: var(--graphite);
+    line-height: 1.5;
+  }
+  .test-level-check {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 1.5px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 12px;
+    transition: all 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .test-level.selected .test-level-check {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .test-ref-image {
+    width: 100%; max-width: 320px;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.55);
+    margin-bottom: 8px;
+  }
+  .test-footer {
+    pointer-events: auto;
+    padding:
+      16px
+      calc(44px + var(--sar))
+      calc(28px + var(--sab))
+      calc(44px + var(--sal));
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+    max-width: 820px; width: 100%;
+    margin: 0 auto;
+  }
+  .test-dots {
+    display: flex; gap: 10px; align-items: center;
+  }
+  .test-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--line);
+    transition: all 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .test-dot.done   { background: var(--accent); }
+  .test-dot.active { background: var(--accent); width: 22px; border-radius: 5px; }
+  .test-nav {
+    display: flex; gap: 10px;
+  }
+  .test-btn {
+    padding: 13px 22px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.22em;
+    text-transform: uppercase;
+    border-radius: 10px; cursor: pointer;
+    transition: all 200ms;
+    min-height: 44px;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--charcoal);
+  }
+  .test-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .test-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .test-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  .test-btn.primary:hover:not(:disabled) { color: white; background: #C4684A; border-color: #C4684A; }
+  .test-skip {
+    background: none; border: none; cursor: pointer;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.22em;
+    color: var(--graphite); text-transform: uppercase; padding: 8px 10px;
+  }
+  .test-skip:hover { color: var(--accent); }
+  @media (max-width: 820px) {
+    .test-header {
+      padding: calc(20px + var(--sat)) 18px 14px 18px;
+    }
+    .test-name { font-size: 26px; }
+    .test-body { padding: 6px 14px 18px; gap: 10px; }
+    .test-level { padding: 14px 16px; grid-template-columns: 36px 1fr auto; gap: 14px; }
+    .test-level-num { font-size: 22px; }
+    .test-level-std { font-size: 12.5px; }
+    .test-level-form { font-size: 10.5px; }
+    .test-footer { padding: 12px 14px calc(20px + var(--sab)); gap: 10px; flex-wrap: wrap; }
+    .test-btn { padding: 11px 16px; }
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     IDENTITY modal (first run / manual edit)
+     ───────────────────────────────────────────────────────── */
+  .id-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(250,250,247,0.78);
+    backdrop-filter: saturate(160%) blur(12px);
+    -webkit-backdrop-filter: saturate(160%) blur(12px);
+    z-index: 70;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    animation: fadeIn 420ms ease-out both;
+  }
+  .id-card {
+    pointer-events: auto;
+    width: 100%; max-width: 440px;
+    padding: 36px 36px 30px;
+    background: rgba(255,255,255,0.94);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(26,26,26,0.04), 0 24px 72px rgba(26,26,26,0.10);
+    animation: fadeSlideUp 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both;
+  }
+  .id-eyebrow {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.28em;
+    color: var(--graphite); text-transform: uppercase;
+  }
+  .id-title {
+    margin-top: 6px;
+    font-size: 28px; font-weight: 600; color: var(--ink);
+    letter-spacing: -0.022em; line-height: 1.1;
+  }
+  .id-sub {
+    margin-top: 10px;
+    font-size: 12px; font-weight: 400; color: var(--graphite);
+    line-height: 1.55;
+  }
+  .id-field { margin-top: 22px; }
+  .id-label {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.22em;
+    color: var(--graphite); text-transform: uppercase;
+    margin-bottom: 7px;
+  }
+  .id-input {
+    width: 100%;
+    padding: 13px 14px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px; font-weight: 500;
+    color: var(--ink);
+    background: rgba(255,255,255,0.72);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 180ms;
+  }
+  .id-input:focus { border-color: var(--accent); }
+  .id-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    margin-top: 22px;
+    padding: 13px 14px;
+    background: rgba(255,255,255,0.6);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 180ms, background 180ms;
+  }
+  .id-consent:hover { border-color: rgba(217,119,87,0.45); }
+  .id-consent-box {
+    flex: 0 0 auto;
+    width: 16px; height: 16px;
+    margin: 2px 0 0 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .id-consent-text {
+    font-size: 11px; font-weight: 500; line-height: 1.55;
+    color: var(--charcoal);
+    letter-spacing: 0.005em;
+    user-select: none;
+  }
+  .id-actions {
+    display: flex; gap: 10px; margin-top: 26px;
+    justify-content: flex-end;
+  }
+  .id-btn {
+    padding: 12px 22px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.22em;
+    text-transform: uppercase;
+    border-radius: 10px; cursor: pointer;
+    transition: all 200ms;
+    min-height: 44px;
+  }
+  .id-btn.ghost {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--charcoal);
+  }
+  .id-btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .id-btn.primary {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: white;
+  }
+  .id-btn.primary:hover:not(:disabled) { background: #C4684A; border-color: #C4684A; }
+  .id-btn.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ─────────────────────────────────────────────────────────
+     MOBILE TOP DRAWER
+     ───────────────────────────────────────────────────────── */
+  .drawer {
+    position: absolute;
+    top: 0;
+    left: calc(10px + var(--sal));
+    right: calc(10px + var(--sar));
+    max-height: min(540px, 74vh);
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid var(--line);
+    border-top: none;
+    border-radius: 0 0 22px 22px;
+    box-shadow: 0 1px 2px rgba(26,26,26,0.04), 0 12px 40px rgba(26,26,26,0.08);
+    pointer-events: auto;
+    display: flex; flex-direction: column;
+    will-change: transform;
+  }
+  .drawer-peek {
+    padding:
+      calc(14px + var(--sat))
+      22px
+      14px
+      22px;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 14px;
+    touch-action: none;
+  }
+  .drawer-peek-left { min-width: 0; }
+  .drawer-peek-left .microlabel {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.22em;
+    color: var(--graphite); text-transform: uppercase;
+  }
+  .drawer-peek-left .strand-name {
+    margin-top: 3px; font-size: 18px; font-weight: 600;
+    color: var(--ink); letter-spacing: -0.018em; line-height: 1.05;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .drawer-peek-right {
+    text-align: right; flex-shrink: 0;
+  }
+  .drawer-peek-right .code-big {
+    font-size: 28px; font-weight: 600; color: var(--accent);
+    letter-spacing: -0.025em; line-height: 1;
+    font-feature-settings: "tnum";
+  }
+  .drawer-grabline {
+    width: 38px; height: 4px; border-radius: 2px;
+    background: var(--bone);
+    margin: 0 auto 10px;
+  }
+
+  .drawer-content {
+    padding: 2px 22px 18px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex: 1;
+    min-height: 0;
+  }
+  .drawer-content::-webkit-scrollbar { display: none; }
+  .drawer-content { scrollbar-width: none; }
+
+  .drawer-actions {
+    display: flex; gap: 10px;
+    padding: 14px 22px calc(16px + var(--sab));
+    border-top: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .drawer-btn {
+    pointer-events: auto;
+    flex: 1;
+    padding: 13px 14px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.2em;
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--charcoal);
+    cursor: pointer;
+    min-height: 44px;
+    transition: all 200ms;
+  }
+  .drawer-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  .drawer-btn.active-mark {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime",
+    "react-dom": "https://esm.sh/react-dom@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "three": "https://esm.sh/three@0.160.0",
+    "@react-three/fiber": "https://esm.sh/@react-three/fiber@8.15.19?external=react,react-dom,three",
+    "@react-three/drei": "https://esm.sh/@react-three/drei@9.99.0?external=react,react-dom,three,@react-three/fiber",
+    "./shared.js": "./shared.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+<script type="text/babel" data-type="module" data-presets="react">
+import React, { useRef, useMemo, useState, useEffect, useCallback } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Text, Billboard } from '@react-three/drei';
+import * as THREE from 'three';
+import { SKILL_DATA } from './shared.js';
+
+// ──────────────────────────────────────────────────────────────────────
+// Palette — locked (see README "Identity / Palette")
+// ──────────────────────────────────────────────────────────────────────
+const COLORS = {
+  bg:       '#FAFAF7',
+  ink:      '#1A1A1A',
+  charcoal: '#2C2C2C',
+  graphite: '#6B6B6B',
+  bone:     '#CFCCC2',
+  line:     '#E8E6DF',
+  accent:   '#D97757',
+};
+
+// ──────────────────────────────────────────────────────────────────────
+// Helix geometry + unfurl (study-mode column layout)
+// ──────────────────────────────────────────────────────────────────────
+const TOTAL       = SKILL_DATA.length;
+const HELIX_R     = 3.2;
+const ANGLE_STEP  = Math.PI / 6;
+const Y_STEP      = 0.58;
+const Y_BASE      = 0.35;
+const MAX_LEVELS  = Math.max(...SKILL_DATA.map(c => c.levels.length));
+const CENTER_Y    = Y_BASE + (MAX_LEVELS - 1) * Y_STEP * 0.5;
+// Column layout — strands unfurl into 7 vertical lines, equally spaced
+const COL_SPACING = 1.15;
+const COL_X0      = -((TOTAL - 1) / 2) * COL_SPACING;
+
+function strandPoint(laneIdx, levelIdx) {
+  const laneOffset = (laneIdx / TOTAL) * Math.PI * 2;
+  const theta = laneOffset + levelIdx * ANGLE_STEP;
+  const y = Y_BASE + levelIdx * Y_STEP;
+  return new THREE.Vector3(
+    Math.cos(theta) * HELIX_R,
+    y,
+    Math.sin(theta) * HELIX_R
+  );
+}
+
+function columnPoint(laneIdx, levelIdx) {
+  return new THREE.Vector3(
+    COL_X0 + laneIdx * COL_SPACING,
+    Y_BASE + levelIdx * Y_STEP,
+    0
+  );
+}
+
+// Shared across Scene → Strands → Nodes: animated 0→1 unfurl factor
+const StudyContext = React.createContext({ current: 0 });
+
+const prefersReducedMotion = typeof window !== 'undefined'
+  && window.matchMedia
+  && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ──────────────────────────────────────────────────────────────────────
+// Profile store — { name, email, marks: { CODE: levelIdx } }
+//
+// Single source of truth for the athlete's identity + per-strand current
+// level. Today this is localStorage; tomorrow it's a Supabase row keyed
+// by email. Every read/write goes through ProfileStore so the swap is
+// one function rewrite.
+//
+// BACKEND-SWAP-POINT: replace the four functions below with calls to a
+// remote store (Supabase, Convex, etc.) keyed by `profile.email`. The
+// rest of the app reads through `useProfile()` and won't need to change.
+// ──────────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'ring-mu-skill-dna-v1';
+const CONSENT_COPY = 'I consent to receive infrequent updates from Fernandez Calisthenics Systems (no spam)';
+const EMPTY_PROFILE = { name: '', email: '', marks: {}, consent: null };
+
+function loadProfile() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...EMPTY_PROFILE };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ...EMPTY_PROFILE };
+    return {
+      name:  typeof parsed.name  === 'string' ? parsed.name  : '',
+      email: typeof parsed.email === 'string' ? parsed.email : '',
+      marks: parsed.marks && typeof parsed.marks === 'object' ? parsed.marks : {},
+      consent: parsed.consent && typeof parsed.consent === 'object'
+        ? { given: !!parsed.consent.given, at: parsed.consent.at || null, copy: parsed.consent.copy || null }
+        : null,
+    };
+  } catch {
+    return { ...EMPTY_PROFILE };
+  }
+}
+
+function saveProfile(profile) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); } catch {}
+}
+
+// One-time migration from v06 atlas progress (just the marks blob)
+function migrateLegacyProgress() {
+  try {
+    const legacy = localStorage.getItem('ring-mu-atlas-progress-v1');
+    if (!legacy) return null;
+    const parsed = JSON.parse(legacy);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch { return null; }
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// CSV export — produces a spreadsheet of consenting users' contact info
+// for the admin. In localStorage mode this only sees the one profile on
+// this device (useful mostly as a plumbing test). When the backend lands,
+// replace listAllProfiles() with a fetch to the admin endpoint.
+//
+// BACKEND-SWAP-POINT: rewrite `listAllProfiles` to fetch from Supabase
+// (or similar) with a `select name, email, consent, consent_at` keyed on
+// the admin identity. Every other function below is pure and will work
+// unchanged.
+// ──────────────────────────────────────────────────────────────────────
+async function listAllProfiles() {
+  // Local fallback: just the profile on this device.
+  const p = loadProfile();
+  if (!p.name && !p.email) return [];
+  return [p];
+}
+
+function csvEscape(v) {
+  if (v == null) return '';
+  const s = String(v);
+  // Quote if it contains comma, quote, newline or leading/trailing space.
+  if (/[",\n\r]/.test(s) || /^\s|\s$/.test(s)) {
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+
+function profilesToCSV(profiles) {
+  const header = ['name', 'email', 'consent', 'consent_at', 'consent_copy'];
+  const rows = profiles.map(p => [
+    p.name || '',
+    p.email || '',
+    p.consent && p.consent.given ? 'true' : 'false',
+    (p.consent && p.consent.at) || '',
+    (p.consent && p.consent.copy) || '',
+  ]);
+  return [header, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n');
+}
+
+function downloadCSV(filename, csv) {
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 200);
+}
+
+// Admin hatch — call from devtools: `window.__skillDna.exportProfiles()`.
+// Only exports profiles that gave GDPR consent. Returns how many rows.
+async function exportProfiles({ consentedOnly = true } = {}) {
+  const all = await listAllProfiles();
+  const rows = consentedOnly
+    ? all.filter(p => p.consent && p.consent.given)
+    : all;
+  if (rows.length === 0) {
+    console.warn('[Skill DNA] No profiles to export' + (consentedOnly ? ' (consented)' : ''));
+    return 0;
+  }
+  const stamp = new Date().toISOString().slice(0, 10);
+  downloadCSV(`skill-dna-users-${stamp}.csv`, profilesToCSV(rows));
+  return rows.length;
+}
+
+if (typeof window !== 'undefined') {
+  window.__skillDna = Object.assign(window.__skillDna || {}, {
+    exportProfiles,
+    listAllProfiles,
+    profilesToCSV,
+  });
+}
+
+// perStrand[CODE] = { achieved, max, pct }
+function computeProgress(marks) {
+  const perStrand = {};
+  let totalAchieved = 0;
+  let totalPossible = 0;
+  SKILL_DATA.forEach(comp => {
+    const max = comp.levels.length;
+    const cur = marks[comp.code];
+    // "current level" semantic: a level you've MARKED counts as completed,
+    // i.e. L1 marked → 1/max progress.
+    const achieved = cur != null ? cur + 1 : 0;
+    perStrand[comp.code] = { achieved, max, pct: achieved / max, marked: cur };
+    totalAchieved += achieved;
+    totalPossible += max;
+  });
+  return {
+    perStrand,
+    overall: totalPossible > 0 ? totalAchieved / totalPossible : 0,
+  };
+}
+
+const PUSH_CODES = ['DBS', 'PUS', 'TOP'];
+const PULL_CODES = ['FGH', 'PUL', 'LCK'];
+
+function computeDominantPattern(perStrand) {
+  const push = PUSH_CODES.reduce((s, c) => s + perStrand[c].pct, 0) / PUSH_CODES.length;
+  const pull = PULL_CODES.reduce((s, c) => s + perStrand[c].pct, 0) / PULL_CODES.length;
+  if (push === 0 && pull === 0) return '—';
+  const diff = push - pull;
+  if (Math.abs(diff) < 0.08) return 'BALANCED';
+  return diff > 0 ? 'PUSHING' : 'PULLING';
+}
+
+const FOCUS_LABELS = {
+  FGH: 'FALSE GRIP STRENGTH',
+  PUL: 'PULL STRENGTH',
+  LCK: 'PULL HEIGHT',
+  TRA: 'TRANSITION STRENGTH',
+  DBS: 'DIP DEPTH',
+  PUS: 'PUSH STRENGTH',
+  TOP: 'LOCKOUT',
+};
+
+// Human-readable names for UI labels (full and short variants)
+const STRAND_NAMES = {
+  FGH: 'False Grip Hang',
+  PUL: 'Pull Strength',
+  LCK: 'Lockoff Strength',
+  TRA: 'Transition Strength',
+  DBS: 'Dip Depth',
+  PUS: 'Push Strength',
+  TOP: 'Top Lockout Strength',
+};
+const STRAND_SHORT_NAMES = {
+  FGH: 'False Grip',
+  PUL: 'Pull',
+  LCK: 'Lockoff',
+  TRA: 'Transition',
+  DBS: 'Dip Depth',
+  PUS: 'Push',
+  TOP: 'Top Lockout',
+};
+
+function computeFocus(perStrand, overall) {
+  if (overall === 0) return '—';
+
+  // --- Priority 1: raw Pull and Push strength gate ---
+  // If either PUL or PUS is below level 8, that strand is the bottleneck.
+  // Level index is 0-based in marks, so "below level 8" = marked level < 7.
+  const pulLevel = perStrand['PUL'].marked;  // 0-based index or null
+  const pusLevel = perStrand['PUS'].marked;
+  const pulBelow8 = pulLevel == null || pulLevel < 7;  // levels 0–6 = levels 1–7
+  const pusBelow8 = pusLevel == null || pusLevel < 7;
+
+  if (pulBelow8 || pusBelow8) {
+    if (pulBelow8 && pusBelow8) {
+      // Both below gate — lower one wins; ties go to pull (harder ceiling)
+      const pulPct = perStrand['PUL'].pct;
+      const pusPct = perStrand['PUS'].pct;
+      return pulPct <= pusPct ? FOCUS_LABELS['PUL'] : FOCUS_LABELS['PUS'];
+    }
+    return pulBelow8 ? FOCUS_LABELS['PUL'] : FOCUS_LABELS['PUS'];
+  }
+
+  // --- Priority 2: composite comparison ---
+  // Pull Height = avg(PUL, LCK), Dip Depth = avg(DBS, PUS),
+  // Transition = TRA, False Grip = FGH.  TOP excluded.
+  const composites = [
+    { label: 'PULL HEIGHT',          score: (perStrand['PUL'].pct + perStrand['LCK'].pct) / 2 },
+    { label: 'DIP DEPTH',            score: (perStrand['DBS'].pct + perStrand['PUS'].pct) / 2 },
+    { label: 'TRANSITION STRENGTH',  score: perStrand['TRA'].pct },
+    { label: 'FALSE GRIP STRENGTH',  score: perStrand['FGH'].pct },
+  ];
+
+  composites.sort((a, b) => a.score - b.score);
+  return composites[0].label;
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// Soft glow sprite — a canvas-generated radial-gradient texture used as
+// a camera-facing sprite. This replaces v05's harsh pulsing ring with
+// something materially softer.
+// ──────────────────────────────────────────────────────────────────────
+let _glowTexture = null;
+function getGlowTexture() {
+  if (_glowTexture) return _glowTexture;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+  // Accent alpha falloff tuned to sit softly on off-white paper.
+  grad.addColorStop(0.0,  'rgba(217, 119, 87, 0.82)');
+  grad.addColorStop(0.12, 'rgba(217, 119, 87, 0.55)');
+  grad.addColorStop(0.32, 'rgba(217, 119, 87, 0.22)');
+  grad.addColorStop(0.60, 'rgba(217, 119, 87, 0.07)');
+  grad.addColorStop(1.0,  'rgba(217, 119, 87, 0.00)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  _glowTexture = tex;
+  return tex;
+}
+
+function SoftGlow({ baseScale = 0.9 }) {
+  const ref = useRef();
+  useFrame((state) => {
+    if (!ref.current) return;
+    const t = state.clock.getElapsedTime();
+    const s = baseScale * (1 + Math.sin(t * 1.7) * 0.06);
+    ref.current.scale.set(s, s, 1);
+  });
+  const tex = useMemo(() => getGlowTexture(), []);
+  return (
+    <sprite ref={ref}>
+      <spriteMaterial
+        map={tex}
+        transparent
+        depthWrite={false}
+        opacity={0.92}
+      />
+    </sprite>
+  );
+}
+
+// Static ring showing the athlete's currently-marked level on a strand.
+// Distinct from the selection halo: always the same size, never pulses.
+function CurrentLevelRing({ isActive }) {
+  return (
+    <Billboard>
+      <mesh>
+        <ringGeometry args={[0.155, 0.175, 64]} />
+        <meshBasicMaterial
+          color={COLORS.accent}
+          transparent
+          opacity={isActive ? 0.95 : 0.58}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+    </Billboard>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// Strand — one strand of the helix
+//
+// Builds TWO tube geometries with identical topology (helix + column)
+// and lerps the position buffer on every frame based on the shared
+// studyT ref from StudyContext. Same approach for pearl positions —
+// each Node receives helixPos + columnPos and interpolates locally.
+// ──────────────────────────────────────────────────────────────────────
+function Strand({ component, laneIdx, isActive, selectedLevelIdx, studyMode, entrance, currentLevelIdx }) {
+  const meshRef = useRef();
+  const matRef  = useRef();
+  const labelRef = useRef();
+  const studyT = React.useContext(StudyContext);
+
+  const helixPositions = useMemo(
+    () => component.levels.map((_, i) => strandPoint(laneIdx, i)),
+    [component, laneIdx]
+  );
+  const columnPositions = useMemo(
+    () => component.levels.map((_, i) => columnPoint(laneIdx, i)),
+    [component, laneIdx]
+  );
+
+  // Build helix + column geoms with identical topology, then a live geom
+  // cloned from the helix whose position buffer we mutate per frame.
+  const { liveGeom, helixArr, colArr } = useMemo(() => {
+    const segments = Math.max(64, helixPositions.length * 32);
+    const radius = isActive ? 0.028 : 0.0105;
+    if (helixPositions.length < 2) {
+      const g = new THREE.SphereGeometry(0.02, 8, 8);
+      return { liveGeom: g, helixArr: null, colArr: null };
+    }
+    const helixCurve = new THREE.CatmullRomCurve3(helixPositions, false, 'centripetal', 0.5);
+    const colCurve   = new THREE.CatmullRomCurve3(columnPositions, false, 'catmullrom', 0.5);
+    const helixGeom = new THREE.TubeGeometry(helixCurve, segments, radius, 12, false);
+    const colGeom   = new THREE.TubeGeometry(colCurve,   segments, radius, 12, false);
+    // Clone helix as the live buffer we mutate.
+    const live = helixGeom.clone();
+    const hArr = helixGeom.attributes.position.array.slice();
+    const cArr = colGeom.attributes.position.array.slice();
+    // Dispose the throwaway helper geoms — we kept the arrays.
+    helixGeom.dispose();
+    colGeom.dispose();
+    return { liveGeom: live, helixArr: hArr, colArr: cArr };
+  }, [helixPositions, columnPositions, isActive]);
+
+  // Dispose live geom on unmount / rebuild
+  useEffect(() => {
+    return () => { if (liveGeom && liveGeom.dispose) liveGeom.dispose(); };
+  }, [liveGeom]);
+
+  useFrame(() => {
+    if (!meshRef.current || !liveGeom || !helixArr || !colArr) return;
+    const t = studyT.current;
+
+    // Lerp tube vertex positions helix↔column.
+    const posAttr = liveGeom.attributes.position;
+    const arr = posAttr.array;
+    for (let i = 0; i < arr.length; i++) {
+      arr[i] = helixArr[i] + (colArr[i] - helixArr[i]) * t;
+    }
+    posAttr.needsUpdate = true;
+
+    // Entrance draw-range (same as v06)
+    const idx = liveGeom.index;
+    if (idx) {
+      const total = idx.count;
+      const eTarget = THREE.MathUtils.clamp(entrance.current, 0, 1);
+      meshRef.current.geometry.setDrawRange(0, Math.floor(total * eTarget));
+    }
+
+    // Opacity: inactive strands dim in helix mode (unchanged), but in
+    // study mode every strand stays fully readable — the columns ARE the
+    // study surface, so hiding them would defeat the purpose.
+    if (matRef.current) {
+      const base = isActive ? 1.0 : 0.55;
+      const target2 = t > 0.5 ? 0.92 : base;
+      const cur = matRef.current.opacity ?? base;
+      matRef.current.opacity = THREE.MathUtils.lerp(cur, target2, 0.08);
+      matRef.current.transparent = matRef.current.opacity < 0.999;
+    }
+
+    // Move CODE label to follow the top pearl
+    if (labelRef.current) {
+      const top = helixPositions.length - 1;
+      const lh = helixPositions[top];
+      const lc = columnPositions[top];
+      labelRef.current.position.set(
+        lh.x + (lc.x - lh.x) * t,
+        (lh.y + (lc.y - lh.y) * t) + 0.7,
+        lh.z + (lc.z - lh.z) * t
+      );
+    }
+  });
+
+  return (
+    <group>
+      <mesh ref={meshRef} geometry={liveGeom}>
+        <meshStandardMaterial
+          ref={matRef}
+          color={isActive ? COLORS.charcoal : COLORS.bone}
+          roughness={0.6}
+          metalness={0.0}
+          transparent
+          opacity={isActive ? 1 : 0.55}
+        />
+      </mesh>
+
+      {helixPositions.map((pos, i) => (
+        <Node
+          key={i}
+          helixPos={pos}
+          columnPos={columnPositions[i]}
+          isActive={isActive}
+          isSelected={isActive && i === selectedLevelIdx}
+          isCurrent={currentLevelIdx === i}
+          studyMode={studyMode}
+          levelNum={component.levels[i].n}
+          entrance={entrance}
+          levelIdx={i}
+        />
+      ))}
+
+      {isActive && (
+        <AxisConnector
+          fromHelix={helixPositions[Math.min(selectedLevelIdx, helixPositions.length - 1)]}
+          fromColumn={columnPositions[Math.min(selectedLevelIdx, columnPositions.length - 1)]}
+        />
+      )}
+
+      <Billboard ref={labelRef}>
+        <Text
+          fontSize={isActive ? 0.42 : 0.26}
+          color={isActive ? COLORS.accent : COLORS.graphite}
+          anchorX="center"
+          anchorY="middle"
+          letterSpacing={0.16}
+        >
+          {component.code}
+        </Text>
+      </Billboard>
+    </group>
+  );
+}
+
+function AxisConnector({ fromHelix, fromColumn }) {
+  const geomRef = useRef();
+  const matRef = useRef();
+  const studyT = React.useContext(StudyContext);
+
+  // Live geometry — we mutate its 2 points each frame.
+  const geom = useMemo(() => {
+    return new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0, 0),
+    ]);
+  }, []);
+
+  useFrame((state) => {
+    if (!matRef.current || !geom) return;
+    const t = studyT.current;
+    const pulse = 0.25 + Math.sin(state.clock.getElapsedTime() * 1.8) * 0.1;
+    // Fade the connector away as we unfurl — the axis stops being meaningful
+    matRef.current.opacity = pulse * (1 - t);
+
+    const fx = fromHelix.x + (fromColumn.x - fromHelix.x) * t;
+    const fy = fromHelix.y + (fromColumn.y - fromHelix.y) * t;
+    const fz = fromHelix.z + (fromColumn.z - fromHelix.z) * t;
+    const arr = geom.attributes.position.array;
+    arr[0] = fx; arr[1] = fy; arr[2] = fz;
+    arr[3] = 0;  arr[4] = fy; arr[5] = 0;
+    geom.attributes.position.needsUpdate = true;
+  });
+
+  return (
+    <line ref={geomRef} geometry={geom}>
+      <lineBasicMaterial ref={matRef} color={COLORS.accent} transparent opacity={0.3} />
+    </line>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// Node — pearl on a strand. Interpolates helixPos ↔ columnPos every frame
+// via the shared studyT ref.
+// ──────────────────────────────────────────────────────────────────────
+function Node({ helixPos, columnPos, isActive, isSelected, isCurrent, studyMode, levelNum, entrance, levelIdx }) {
+  const groupRef = useRef();
+  const ref = useRef();
+  const matRef = useRef();
+  const studyT = React.useContext(StudyContext);
+
+  useFrame(() => {
+    if (!groupRef.current) return;
+
+    // Lerp pearl world-position helix → column
+    const t = studyT.current;
+    groupRef.current.position.set(
+      helixPos.x + (columnPos.x - helixPos.x) * t,
+      helixPos.y + (columnPos.y - helixPos.y) * t,
+      helixPos.z + (columnPos.z - helixPos.z) * t
+    );
+
+    if (!ref.current) return;
+    const threshold = 0.05 + (levelIdx / (MAX_LEVELS + 1)) * 0.85;
+    const entered = entrance.current > threshold ? 1 : 0;
+
+    // In column mode everyone is equally prominent (slightly smaller baseline
+    // so the 7-wide matrix reads cleanly)
+    const helixBase = isSelected ? 1.5 : (isActive ? 1.0 : 0.55);
+    const colBase   = isSelected ? 1.35 : (isCurrent ? 1.1 : 0.9);
+    const base = helixBase + (colBase - helixBase) * t;
+    const target = entered * base;
+    const cur = ref.current.scale.x;
+    const next = THREE.MathUtils.lerp(cur, target, 0.14);
+    ref.current.scale.setScalar(next);
+
+    if (matRef.current) {
+      // Never below 0.9 when unfurled — every column stays readable
+      const studyOpacity = 0.95;
+      const helixOpacity = 1.0;
+      const opacityTarget = helixOpacity + (studyOpacity - helixOpacity) * t;
+      matRef.current.opacity = THREE.MathUtils.lerp(
+        matRef.current.opacity ?? 1,
+        opacityTarget,
+        0.08
+      );
+      matRef.current.transparent = matRef.current.opacity < 0.999;
+    }
+  });
+
+  const pearlColor = isSelected
+    ? COLORS.accent
+    : isCurrent
+      ? COLORS.accent
+      : (isActive ? COLORS.charcoal : COLORS.bone);
+
+  const showLevelLabel = isActive || studyMode;
+
+  return (
+    <group ref={groupRef}>
+      {/* Soft glow under the selected pearl */}
+      {isSelected && <SoftGlow baseScale={0.95} />}
+
+      <mesh ref={ref}>
+        <sphereGeometry args={[0.095, 24, 24]} />
+        <meshStandardMaterial
+          ref={matRef}
+          color={pearlColor}
+          roughness={0.35}
+          metalness={0.0}
+          transparent
+          opacity={1}
+        />
+      </mesh>
+
+      {/* Static ring for "marked as current" */}
+      {isCurrent && <CurrentLevelRing isActive={isActive} />}
+
+      {showLevelLabel && (
+        <Billboard position={[0, 0.28, 0]}>
+          <Text
+            fontSize={0.12}
+            color={isSelected || isCurrent ? COLORS.accent : COLORS.graphite}
+            anchorX="center"
+            anchorY="middle"
+            letterSpacing={0.08}
+          >
+            {`L${levelNum}`}
+          </Text>
+        </Billboard>
+      )}
+    </group>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// Axis + ground + camera
+// ──────────────────────────────────────────────────────────────────────
+function CentralAxis() {
+  const topY = Y_BASE + (MAX_LEVELS - 1) * Y_STEP + 1.0;
+  const geom = useMemo(() => {
+    const points = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, topY, 0)];
+    return new THREE.BufferGeometry().setFromPoints(points);
+  }, [topY]);
+  const matRef = useRef();
+  const studyT = React.useContext(StudyContext);
+  useFrame(() => {
+    if (!matRef.current) return;
+    // Fade the axis away as we unfurl — the axis only means something when
+    // strands wrap around it.
+    matRef.current.opacity = 0.45 * (1 - studyT.current);
+  });
+  return (
+    <line geometry={geom}>
+      <lineBasicMaterial ref={matRef} color={COLORS.bone} transparent opacity={0.45} />
+    </line>
+  );
+}
+
+function Ground() {
+  return (
+    <>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
+        <circleGeometry args={[10, 96]} />
+        <meshStandardMaterial color="#F2EFE6" roughness={1} metalness={0} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.015, 0]}>
+        <circleGeometry args={[4.2, 64]} />
+        <meshBasicMaterial color="#E8E4D7" transparent opacity={0.55} />
+      </mesh>
+    </>
+  );
+}
+
+function CameraRig({ selCompIdx, selLevelIdx, zoom, isMobile }) {
+  const { camera } = useThree();
+  const studyT = React.useContext(StudyContext);
+  const posRef = useRef(new THREE.Vector3(0, CENTER_Y + 1.2, isMobile ? 19 : 15));
+  const lookRef = useRef(new THREE.Vector3(0, CENTER_Y, 0));
+  const currentLook = useRef(new THREE.Vector3(0, CENTER_Y, 0));
+
+  useFrame(() => {
+    const t = studyT.current;
+
+    // HELIX-mode camera path (same as v06)
+    const nodePos = strandPoint(selCompIdx, selLevelIdx);
+    const wideDist = isMobile ? 19 : 15;
+    const wide = new THREE.Vector3(0, CENTER_Y + 1.2, wideDist);
+    const wideLook = new THREE.Vector3(0, CENTER_Y, 0);
+    const radial = new THREE.Vector3(nodePos.x, 0, nodePos.z).normalize();
+    const focusDist = isMobile ? 8.8 : 7.8;
+    const focus = new THREE.Vector3(
+      radial.x * focusDist,
+      nodePos.y + 0.9,
+      radial.z * focusDist
+    );
+    const focusLook = new THREE.Vector3(nodePos.x * 0.25, nodePos.y, nodePos.z * 0.25);
+    const helixPos  = new THREE.Vector3().lerpVectors(wide, focus, zoom);
+    const helixLook = new THREE.Vector3().lerpVectors(wideLook, focusLook, zoom);
+
+    // STUDY-mode camera: frame all 7 columns straight-on, centred
+    const studyDist = isMobile ? 12 : 9.8;
+    const studyPos  = new THREE.Vector3(0, CENTER_Y + 0.2, studyDist);
+    const studyLook = new THREE.Vector3(0, CENTER_Y - 0.1, 0);
+
+    // Blend
+    posRef.current.lerpVectors(helixPos, studyPos, t);
+    lookRef.current.lerpVectors(helixLook, studyLook, t);
+
+    const followSpeed = THREE.MathUtils.lerp(0.09, 0.055, zoom);
+    camera.position.lerp(posRef.current, followSpeed);
+    currentLook.current.lerp(lookRef.current, followSpeed);
+    camera.lookAt(currentLook.current);
+  });
+  return null;
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// Scene
+// ──────────────────────────────────────────────────────────────────────
+function Scene({ selCompIdx, selLevelIdx, zoom, studyMode, isMobile, marks }) {
+  const groupRef = useRef();
+  const entrance = useRef(prefersReducedMotion ? 1 : 0);
+  // Shared animated studyT — this is the heart of the unfurl. Every
+  // tube/pearl/label/axis reads this each frame to lerp between helix
+  // and column layouts.
+  const studyTRef = useRef(prefersReducedMotion && studyMode ? 1 : 0);
+  const prevStudy = useRef(studyMode);
+
+  useFrame((state, delta) => {
+    // Entrance
+    if (entrance.current < 1) {
+      entrance.current = Math.min(1, entrance.current + delta / 1.6);
+    }
+
+    // On study-mode toggle, snap group rotation to nearest 2π so the
+    // ease-to-zero never winds through extra revolutions.
+    if (studyMode !== prevStudy.current) {
+      prevStudy.current = studyMode;
+      if (groupRef.current && studyMode) {
+        const TWO_PI = Math.PI * 2;
+        groupRef.current.rotation.y = ((groupRef.current.rotation.y % TWO_PI) + TWO_PI) % TWO_PI;
+        // Pick the shorter arc to 0 (i.e. if > π, go the other way)
+        if (groupRef.current.rotation.y > Math.PI) {
+          groupRef.current.rotation.y -= TWO_PI;
+        }
+      }
+    }
+
+    // Drive unfurl
+    const target = studyMode ? 1 : 0;
+    if (prefersReducedMotion) {
+      studyTRef.current = target;
+    } else {
+      // Gentle ease — smooth slide, no bounce.
+      studyTRef.current += (target - studyTRef.current) * Math.min(1, delta * 2.5);
+      if (Math.abs(studyTRef.current - target) < 0.0015) studyTRef.current = target;
+    }
+
+    if (!groupRef.current) return;
+    // Kill turntable as we unfurl; also ease any existing rotation → 0.
+    const rotFactor = 1 - studyTRef.current;
+    if (!prefersReducedMotion) {
+      const rotSpeed = (1 - zoom) * 0.06 * rotFactor;
+      groupRef.current.rotation.y += delta * rotSpeed;
+    }
+    if (rotFactor < 1) {
+      groupRef.current.rotation.y = THREE.MathUtils.lerp(
+        groupRef.current.rotation.y, 0, Math.min(1, delta * 3.5)
+      );
+    }
+  });
+
+  return (
+    <StudyContext.Provider value={studyTRef}>
+      <color attach="background" args={[COLORS.bg]} />
+      <ambientLight intensity={0.75} />
+      <directionalLight position={[5, 10, 6]} intensity={0.7} />
+      <directionalLight position={[-6, 4, -5]} intensity={0.25} />
+      <hemisphereLight args={['#FFFFFF', '#E8E4D7', 0.3]} />
+
+      <Ground />
+
+      <group ref={groupRef}>
+        <CentralAxis />
+        {SKILL_DATA.map((c, i) => (
+          <Strand
+            key={c.code}
+            component={c}
+            laneIdx={i}
+            isActive={i === selCompIdx}
+            selectedLevelIdx={selLevelIdx}
+            studyMode={studyMode}
+            entrance={entrance}
+            currentLevelIdx={marks[c.code] ?? null}
+          />
+        ))}
+      </group>
+
+      <CameraRig
+        selCompIdx={selCompIdx}
+        selLevelIdx={selLevelIdx}
+        zoom={zoom}
+        isMobile={isMobile}
+      />
+    </StudyContext.Provider>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// useViewport — narrow vs wide layout
+// ──────────────────────────────────────────────────────────────────────
+function useViewport() {
+  const [v, setV] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1440,
+    h: typeof window !== 'undefined' ? window.innerHeight : 900,
+  }));
+  useEffect(() => {
+    const onResize = () => setV({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, []);
+  return { ...v, isMobile: v.w <= 720 };
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// useProfile — single source of truth for athlete identity + marks.
+// All reads/writes go through this hook so the BACKEND-SWAP-POINT can
+// be replaced in one place.
+// ──────────────────────────────────────────────────────────────────────
+function useProfile() {
+  const [profile, setProfile] = useState(() => {
+    const loaded = loadProfile();
+    // One-time migration from v06's atlas progress (just the marks blob)
+    if (Object.keys(loaded.marks).length === 0) {
+      const legacy = migrateLegacyProgress();
+      if (legacy) return { ...loaded, marks: legacy };
+    }
+    return loaded;
+  });
+
+  useEffect(() => { saveProfile(profile); }, [profile]);
+
+  const setIdentity = useCallback((name, email, consentGiven) => {
+    setProfile(p => ({
+      ...p,
+      name:  (name  || '').trim(),
+      email: (email || '').trim(),
+      consent: consentGiven
+        ? { given: true, at: new Date().toISOString(), copy: CONSENT_COPY }
+        : (p.consent && p.consent.given ? p.consent : null),
+    }));
+  }, []);
+
+  const setMark = useCallback((code, levelIdx) => {
+    setProfile(p => {
+      const next = { ...p.marks };
+      if (levelIdx == null) delete next[code];
+      else next[code] = levelIdx;
+      return { ...p, marks: next };
+    });
+  }, []);
+
+  const setMarksBatch = useCallback((batch) => {
+    setProfile(p => ({ ...p, marks: { ...p.marks, ...batch } }));
+  }, []);
+
+  const clearMarks = useCallback(() => {
+    setProfile(p => ({ ...p, marks: {} }));
+  }, []);
+
+  return { profile, setIdentity, setMark, setMarksBatch, clearMarks };
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// useNavigation — keyboard + view state + delegates marks to ProfileStore
+// view ∈ 'atlas' | 'dashboard' | 'test' | 'identity'
+// ──────────────────────────────────────────────────────────────────────
+function useNavigation(profileApi) {
+  const { profile, setMark } = profileApi;
+  const marks = profile.marks;
+
+  const [selCompIdx, setSelCompIdx] = useState(3);
+  const [selLevelIdx, setSelLevelIdx] = useState(0);
+  const [zoom, setZoomState] = useState(0);
+  const [studyMode, setStudyMode] = useState(false);
+  const [view, setView] = useState(() =>
+    (profile.name && profile.email && profile.consent && profile.consent.given)
+      ? 'atlas'
+      : 'identity'
+  );
+  const [dashKey, setDashKey] = useState(0); // bumps on every open to re-trigger glitch
+  const [testKey, setTestKey] = useState(0);
+
+  const nextStrand = useCallback(() => {
+    setSelCompIdx((i) => Math.min(SKILL_DATA.length - 1, i + 1));
+    setSelLevelIdx(0);
+  }, []);
+  const prevStrand = useCallback(() => {
+    setSelCompIdx((i) => Math.max(0, i - 1));
+    setSelLevelIdx(0);
+  }, []);
+  const nextLevel = useCallback(() => setSelLevelIdx((i) => i + 1), []);
+  const prevLevel = useCallback(() => setSelLevelIdx((i) => Math.max(0, i - 1)), []);
+  const bumpZoom = useCallback((delta) => {
+    setZoomState((z) => Math.max(0, Math.min(1, z + delta)));
+  }, []);
+  const setZoom = useCallback((z) => {
+    setZoomState(Math.max(0, Math.min(1, z)));
+  }, []);
+
+  const toggleCurrentLevel = useCallback(() => {
+    const code = SKILL_DATA[selCompIdx].code;
+    if (marks[code] === selLevelIdx) setMark(code, null);
+    else setMark(code, selLevelIdx);
+  }, [selCompIdx, selLevelIdx, marks, setMark]);
+
+  const openDashboard = useCallback(() => {
+    setView('dashboard');
+    setDashKey(k => k + 1);
+  }, []);
+  const closeDashboard = useCallback(() => setView('atlas'), []);
+  const toggleDashboard = useCallback(() => {
+    setView(v => {
+      if (v === 'atlas') {
+        setDashKey(k => k + 1);
+        return 'dashboard';
+      }
+      return 'atlas';
+    });
+  }, []);
+
+  const openTest = useCallback(() => {
+    setView('test');
+    setTestKey(k => k + 1);
+  }, []);
+  const closeTest = useCallback(() => setView('atlas'), []);
+
+  useEffect(() => {
+    const handleKey = (e) => {
+      if (view === 'identity') return; // modal owns the keys
+      if (view === 'dashboard') {
+        if (e.key === 'Escape' || e.key === 'd' || e.key === 'D') {
+          closeDashboard();
+          e.preventDefault();
+        }
+        return;
+      }
+      if (view === 'test') {
+        if (e.key === 'Escape') { closeTest(); e.preventDefault(); }
+        return;
+      }
+      if (e.key === 'ArrowLeft')      { prevStrand(); e.preventDefault(); }
+      else if (e.key === 'ArrowRight'){ nextStrand(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp')   { nextLevel();  e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { prevLevel();  e.preventDefault(); }
+      else if (e.key === '+' || e.key === '=') bumpZoom(0.12);
+      else if (e.key === '-' || e.key === '_') bumpZoom(-0.12);
+      else if (e.key === 's' || e.key === 'S') setStudyMode((s) => !s);
+      else if (e.key === 't' || e.key === 'T') { openTest(); e.preventDefault(); }
+      else if (e.key === 'd' || e.key === 'D') { toggleDashboard(); e.preventDefault(); }
+      else if (e.key === ' ')         { toggleCurrentLevel(); e.preventDefault(); }
+      else if (e.key === 'Escape')    { setStudyMode(false); setZoom(0); }
+    };
+    const handleWheel = (e) => {
+      if (view !== 'atlas') return;
+      e.preventDefault();
+      bumpZoom(-Math.sign(e.deltaY) * 0.08);
+    };
+    window.addEventListener('keydown', handleKey);
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('wheel', handleWheel);
+    };
+  }, [view, nextStrand, prevStrand, nextLevel, prevLevel, bumpZoom, setZoom, toggleCurrentLevel, toggleDashboard, closeDashboard, openTest, closeTest]);
+
+  useEffect(() => {
+    const max = SKILL_DATA[selCompIdx].levels.length - 1;
+    if (selLevelIdx > max) setSelLevelIdx(max);
+  }, [selCompIdx, selLevelIdx]);
+
+  return {
+    selCompIdx, selLevelIdx, zoom, studyMode, view, dashKey, testKey,
+    marks,
+    setStudyMode, setZoom, setView,
+    nextStrand, prevStrand, nextLevel, prevLevel, bumpZoom,
+    toggleCurrentLevel,
+    openDashboard, closeDashboard, toggleDashboard,
+    openTest, closeTest,
+  };
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// useTouchGestures — canvas swipe + pinch (NOT attached to the drawer,
+// so the drawer's own gestures aren't cross-triggered)
+// ──────────────────────────────────────────────────────────────────────
+function useTouchGestures(rootRef, nav, zoomRef) {
+  const navRef = useRef(nav);
+  useEffect(() => { navRef.current = nav; }, [nav]);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+
+    let startX = 0, startY = 0;
+    let dominant = null;
+    let committed = false;
+    let longPressTimer = null;
+    let pinchStartDist = 0;
+    let pinchStartZoom = 0;
+
+    const SWIPE = 44;
+    const LONG_PRESS_MS = 500;
+
+    const dist2 = (t0, t1) => {
+      const dx = t0.clientX - t1.clientX;
+      const dy = t0.clientY - t1.clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    };
+
+    const onTouchStart = (e) => {
+      if (navRef.current.view === 'dashboard') return;
+      if (e.touches.length === 1) {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        dominant = null;
+        committed = false;
+        longPressTimer = setTimeout(() => {
+          navRef.current.setStudyMode((s) => !s);
+          if (navigator.vibrate) navigator.vibrate(10);
+        }, LONG_PRESS_MS);
+      } else if (e.touches.length === 2) {
+        clearTimeout(longPressTimer);
+        pinchStartDist = dist2(e.touches[0], e.touches[1]);
+        pinchStartZoom = zoomRef.current;
+      }
+    };
+
+    const onTouchMove = (e) => {
+      if (navRef.current.view === 'dashboard') return;
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const d = dist2(e.touches[0], e.touches[1]);
+        const ratio = d / pinchStartDist;
+        const delta = (ratio - 1) * 0.9;
+        navRef.current.setZoom(pinchStartZoom + delta);
+        return;
+      }
+      if (e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      if (!committed && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+        clearTimeout(longPressTimer);
+        dominant = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        committed = true;
+      }
+      if (!committed) return;
+      e.preventDefault();
+
+      if (dominant === 'x') {
+        if (Math.abs(dx) >= SWIPE) {
+          if (dx > 0) navRef.current.prevStrand();
+          else        navRef.current.nextStrand();
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+        }
+      } else {
+        if (Math.abs(dy) >= SWIPE) {
+          if (dy > 0) navRef.current.prevLevel();
+          else        navRef.current.nextLevel();
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+        }
+      }
+    };
+
+    const onTouchEnd = () => {
+      clearTimeout(longPressTimer);
+      committed = false;
+      dominant = null;
+    };
+
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove',  onTouchMove,  { passive: false });
+    el.addEventListener('touchend',   onTouchEnd);
+    el.addEventListener('touchcancel', onTouchEnd);
+
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove',  onTouchMove);
+      el.removeEventListener('touchend',   onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
+      clearTimeout(longPressTimer);
+    };
+  }, [rootRef, zoomRef]);
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// Desktop overlay
+// ──────────────────────────────────────────────────────────────────────
+function DesktopOverlay({ nav, athleteName }) {
+  const { selCompIdx, selLevelIdx, studyMode, marks } = nav;
+  const comp = SKILL_DATA[selCompIdx];
+  const level = comp.levels[Math.min(selLevelIdx, comp.levels.length - 1)];
+  const isMarked = marks[comp.code] === selLevelIdx;
+  const markedIdx = marks[comp.code];
+  const markedLevelNum = markedIdx != null ? comp.levels[markedIdx].n : null;
+  const [cardVisible, setCardVisible] = useState(true);
+
+  const microLabel = {
+    fontSize: 10, fontWeight: 600, letterSpacing: '0.22em',
+    textTransform: 'uppercase', color: COLORS.graphite,
+  };
+
+  const displayName = (athleteName || 'Athlete').toUpperCase();
+
+  return (
+    <>
+      {/* top-left: wordmark = athlete name */}
+      <div className="fade-in" style={{
+        position: 'absolute', top: 'calc(34px + var(--sat))', left: 'calc(44px + var(--sal))',
+        pointerEvents: 'none',
+      }}>
+        <div style={microLabel}>Ring Muscle-Up &nbsp;·&nbsp; Skill DNA</div>
+        <div style={{ marginTop: 6, fontSize: 22, fontWeight: 600, color: COLORS.ink, letterSpacing: '-0.018em', lineHeight: 1 }}>
+          {displayName}
+          {studyMode && <span style={{ marginLeft: 12, color: COLORS.accent, fontSize: 10, fontWeight: 600, letterSpacing: '0.22em', verticalAlign: 'middle' }}>· STUDY</span>}
+        </div>
+      </div>
+
+      {/* top-right: strand wayfinding — "Strand: TRA — lvl 3/5" */}
+      <div className="fade-in" style={{
+        position: 'absolute', top: 'calc(34px + var(--sat))', right: 'calc(44px + var(--sar))',
+        textAlign: 'right', pointerEvents: 'none',
+      }}>
+        <div className="mono" style={{ ...microLabel, fontSize: 10 }}>
+          Strand:&nbsp;<span style={{ color: COLORS.accent }}>{comp.code}</span>
+          {markedLevelNum != null && (
+            <> &nbsp;—&nbsp; lvl <span style={{ color: COLORS.ink }}>{markedLevelNum}</span>/{comp.levels.length}</>
+          )}
+          {markedLevelNum == null && (
+            <> &nbsp;—&nbsp; untested (of {comp.levels.length})</>
+          )}
+        </div>
+        <div style={{ marginTop: 6, fontSize: 34, fontWeight: 600, color: COLORS.ink, letterSpacing: '-0.015em', lineHeight: 1 }}>
+          {comp.name}
+        </div>
+      </div>
+
+      {/* right: detail card + toggle */}
+      {cardVisible ? (
+        <div className="fade-card" style={{
+          position: 'absolute',
+          top: '50%',
+          right: 'calc(44px + var(--sar))',
+          transform: 'translateY(-50%)',
+          width: 380,
+          padding: '28px 30px',
+          background: 'rgba(255, 255, 255, 0.72)',
+          backdropFilter: 'saturate(180%) blur(24px)',
+          WebkitBackdropFilter: 'saturate(180%) blur(24px)',
+          border: `1px solid ${COLORS.line}`,
+          borderRadius: 18,
+          boxShadow: '0 1px 2px rgba(26,26,26,0.04), 0 12px 40px rgba(26,26,26,0.06)',
+          pointerEvents: 'none',
+          position: 'absolute',
+        }}>
+          {/* Hide button — needs pointer-events re-enabled */}
+          <button
+            onClick={() => setCardVisible(false)}
+            style={{
+              pointerEvents: 'auto',
+              position: 'absolute', top: 12, right: 14,
+              background: 'none', border: 'none', cursor: 'pointer',
+              fontSize: 9, fontWeight: 600, letterSpacing: '0.18em',
+              color: COLORS.graphite, textTransform: 'uppercase', padding: '4px 8px',
+              borderRadius: 6, transition: 'color 150ms',
+            }}
+            onMouseEnter={e => e.target.style.color = COLORS.accent}
+            onMouseLeave={e => e.target.style.color = COLORS.graphite}
+          >
+            HIDE
+          </button>
+
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 6 }}>
+            <span className="mono" style={{
+              fontSize: 48, fontWeight: 600, color: COLORS.accent, lineHeight: 1, letterSpacing: '-0.025em',
+            }}>
+              {comp.code}·{level.n}
+            </span>
+            {isMarked && (
+              <span style={{
+                fontSize: 9, fontWeight: 700, letterSpacing: '0.22em', color: COLORS.accent,
+                border: `1px solid ${COLORS.accent}`, padding: '3px 7px', borderRadius: 3,
+                textTransform: 'uppercase',
+              }}>Current</span>
+            )}
+          </div>
+
+          <div style={{ marginTop: 18, marginBottom: 18 }}>
+            <div style={{ ...microLabel, fontSize: 9, marginBottom: 7 }}>Strength Standard</div>
+            <div style={{ fontSize: 14, lineHeight: 1.55, color: COLORS.charcoal, fontWeight: 400 }}>{level.s}</div>
+          </div>
+
+          {level.p && (
+            <div style={{ marginBottom: 18 }}>
+              <div style={{ ...microLabel, fontSize: 9, marginBottom: 7 }}>Form / Position</div>
+              <div style={{ fontSize: 13, lineHeight: 1.55, color: COLORS.charcoal, opacity: 0.82 }}>{level.p}</div>
+            </div>
+          )}
+
+          <div style={{ paddingTop: 16, borderTop: `1px solid ${COLORS.line}` }}>
+            <div style={{ ...microLabel, fontSize: 9, marginBottom: 7 }}>Component Standard</div>
+            <div style={{ fontSize: 11, lineHeight: 1.6, color: COLORS.graphite }}>{comp.form}</div>
+          </div>
+        </div>
+      ) : (
+        <button
+          className="card-toggle"
+          onClick={() => setCardVisible(true)}
+          style={{ top: '50%', right: 'calc(44px + var(--sar))', transform: 'translateY(-50%)' }}
+        >
+          DETAILS
+        </button>
+      )}
+
+      {/* bottom-center: strand dots */}
+      <div className="fade-up" style={{
+        position: 'absolute', bottom: 'calc(52px + var(--sab))', left: '50%', transform: 'translateX(-50%)',
+        display: 'flex', gap: 22, alignItems: 'flex-start', pointerEvents: 'none',
+      }}>
+        {SKILL_DATA.map((c, i) => {
+          const active = i === selCompIdx;
+          const hasMarked = marks[c.code] != null;
+          return (
+            <div key={c.code} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+              <div style={{
+                width: active ? 10 : 6,
+                height: active ? 10 : 6,
+                borderRadius: '50%',
+                backgroundColor: active ? COLORS.accent : (hasMarked ? COLORS.accent : COLORS.bone),
+                opacity: active ? 1 : (hasMarked ? 0.55 : 1),
+                transition: 'all 360ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+              }} />
+              <div style={{
+                fontSize: 9, fontWeight: 600, letterSpacing: '0.06em',
+                color: active ? COLORS.charcoal : COLORS.graphite,
+                transition: 'color 360ms', textAlign: 'center', lineHeight: 1.25,
+                maxWidth: 52, wordBreak: 'break-word',
+              }}>
+                {STRAND_SHORT_NAMES[c.code]}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* bottom-left: keyboard hints */}
+      <div className="fade-up" style={{
+        position: 'absolute', bottom: 'calc(52px + var(--sab))', left: 'calc(44px + var(--sal))',
+        display: 'flex', flexDirection: 'column', gap: 10, pointerEvents: 'none',
+      }}>
+        {[
+          { k: '← →', l: 'Strand' },
+          { k: '↑ ↓', l: 'Level' },
+          { k: 'Space', l: 'Mark Current' },
+          { k: 'T', l: 'Test' },
+          { k: 'D', l: 'Diagnostic' },
+          { k: 'S', l: 'Study' },
+          { k: 'Scroll', l: 'Zoom' },
+        ].map(({ k, l }) => (
+          <div key={l} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="kbd">{k}</div>
+            <span style={{
+              fontSize: 10, fontWeight: 600, letterSpacing: '0.2em',
+              color: COLORS.graphite, textTransform: 'uppercase',
+            }}>{l}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* bottom-right: level counter */}
+      <div className="fade-up" style={{
+        position: 'absolute', bottom: 'calc(52px + var(--sab))', right: 'calc(44px + var(--sar))',
+        textAlign: 'right', pointerEvents: 'none',
+      }}>
+        <div style={{ ...microLabel, fontSize: 9, marginBottom: 4 }}>Level</div>
+        <div className="mono" style={{
+          fontSize: 34, fontWeight: 600, color: COLORS.ink, lineHeight: 1, letterSpacing: '-0.02em',
+        }}>
+          {String(selLevelIdx + 1).padStart(2, '0')}
+          <span style={{ color: COLORS.graphite, fontSize: '0.56em', marginLeft: 3 }}>
+            / {String(comp.levels.length).padStart(2, '0')}
+          </span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// MOBILE TOP DRAWER
+//
+// Two states: peek (showing just wordmark + strand + CODE·N) and open
+// (full standards + action buttons). Drag the peek strip down to open,
+// drag the open drawer up to collapse. Implemented as a translateY of a
+// top-anchored drawer. Touch handlers attached ONLY to the peek strip —
+// the scrolling content area keeps native touch behaviour.
+// ──────────────────────────────────────────────────────────────────────
+function MobileTopDrawer({ nav, athleteName }) {
+  const { selCompIdx, selLevelIdx, studyMode, marks, toggleCurrentLevel, openDashboard, openTest, prevStrand, nextStrand } = nav;
+  const comp = SKILL_DATA[selCompIdx];
+  const level = comp.levels[Math.min(selLevelIdx, comp.levels.length - 1)];
+  const isMarked = marks[comp.code] === selLevelIdx;
+
+  const [open, setOpen] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const drawerRef = useRef();
+  const startYRef = useRef(0);
+  const startedOpenRef = useRef(false);
+
+  // Measure the drawer height once mounted so we know how much to hide
+  // in the peek state.
+  const [drawerH, setDrawerH] = useState(360);
+  useEffect(() => {
+    if (!drawerRef.current) return;
+    const measure = () => {
+      if (drawerRef.current) setDrawerH(drawerRef.current.offsetHeight);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(drawerRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+
+  const PEEK_VISIBLE = 72; // how many px of the drawer are visible when peeked
+  const hiddenAmount = Math.max(0, drawerH - PEEK_VISIBLE);
+  const baseY = open ? 0 : -hiddenAmount;
+  const displayY = baseY + dragY;
+
+  const handlePeekTouchStart = (e) => {
+    if (e.touches.length !== 1) return;
+    startYRef.current = e.touches[0].clientY;
+    startedOpenRef.current = open;
+    setDragging(true);
+    setDragY(0);
+  };
+  const handlePeekTouchMove = (e) => {
+    if (e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - startYRef.current;
+    if (startedOpenRef.current) {
+      // expanded → can only drag up to close
+      setDragY(Math.max(-hiddenAmount, Math.min(0, dy)));
+    } else {
+      // peek → can only drag down to open
+      setDragY(Math.max(0, Math.min(hiddenAmount, dy)));
+    }
+  };
+  const handlePeekTouchEnd = () => {
+    const SNAP = 60;
+    if (startedOpenRef.current) {
+      if (dragY < -SNAP) setOpen(false);
+    } else {
+      if (dragY > SNAP) setOpen(true);
+    }
+    setDragY(0);
+    setDragging(false);
+  };
+
+  const onPeekTap = () => {
+    // Toggle on a tap (no drag) — feels iOS-native
+    if (Math.abs(dragY) < 4) setOpen(o => !o);
+  };
+
+  const microLabel = {
+    fontSize: 9, fontWeight: 600, letterSpacing: '0.22em',
+    textTransform: 'uppercase', color: COLORS.graphite,
+  };
+
+  const displayName = (athleteName || 'Athlete').toUpperCase();
+
+  return (
+    <div
+      ref={drawerRef}
+      className="drawer"
+      style={{
+        transform: `translateY(${displayY}px)`,
+        transition: dragging ? 'none' : 'transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+      }}
+    >
+      {/* PEEK BAR — this is the draggable surface */}
+      <div
+        className="drawer-peek"
+        onTouchStart={handlePeekTouchStart}
+        onTouchMove={handlePeekTouchMove}
+        onTouchEnd={handlePeekTouchEnd}
+        onClick={onPeekTap}
+      >
+        <div className="drawer-peek-left">
+          <div className="microlabel mono" style={microLabel}>
+            {displayName}&nbsp;&nbsp;·&nbsp;&nbsp;Strand:&nbsp;<span style={{ color: COLORS.accent }}>{comp.code}</span>
+            {marks[comp.code] != null
+              ? <> · lvl {comp.levels[marks[comp.code]].n}/{comp.levels.length}</>
+              : <> · {comp.levels.length} levels</>}
+            {studyMode && <span style={{ marginLeft: 8, color: COLORS.accent }}>STUDY</span>}
+          </div>
+          <div className="strand-name">{comp.name}</div>
+        </div>
+        <div className="drawer-peek-right">
+          <div className="code-big mono">{comp.code}·{level.n}</div>
+        </div>
+      </div>
+
+      {/* EXPANDED CONTENT */}
+      <div className="drawer-content noscroll">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <span className="mono" style={{
+            fontSize: 11, fontWeight: 600, color: COLORS.graphite, letterSpacing: '0.08em',
+          }}>
+            LEVEL {String(selLevelIdx + 1).padStart(2, '0')} / {String(comp.levels.length).padStart(2, '0')}
+          </span>
+          {isMarked && (
+            <span style={{
+              fontSize: 8, fontWeight: 700, letterSpacing: '0.22em', color: COLORS.accent,
+              border: `1px solid ${COLORS.accent}`, padding: '3px 7px', borderRadius: 3,
+              textTransform: 'uppercase',
+            }}>CURRENT</span>
+          )}
+        </div>
+
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ ...microLabel, marginBottom: 6 }}>Strength Standard</div>
+          <div style={{ fontSize: 14, lineHeight: 1.5, color: COLORS.charcoal }}>{level.s}</div>
+        </div>
+        {level.p && (
+          <div style={{ marginBottom: 14 }}>
+            <div style={{ ...microLabel, marginBottom: 6 }}>Form / Position</div>
+            <div style={{ fontSize: 12, lineHeight: 1.5, color: COLORS.charcoal, opacity: 0.85 }}>{level.p}</div>
+          </div>
+        )}
+        <div style={{ paddingTop: 10, borderTop: `1px solid ${COLORS.line}`, marginBottom: 14 }}>
+          <div style={{ ...microLabel, marginBottom: 6 }}>Component Standard</div>
+          <div style={{ fontSize: 11, lineHeight: 1.55, color: COLORS.graphite }}>{comp.form}</div>
+        </div>
+
+        {/* strand nav strip */}
+        <div className="nav-strip" style={{ borderTop: `1px solid ${COLORS.line}`, borderRadius: 0, borderLeft: 'none', borderRight: 'none', borderBottom: 'none', marginTop: 14, paddingTop: 12, background: 'none' }}>
+          <button
+            className="nav-strip-arrow"
+            onClick={(e) => { e.stopPropagation(); prevStrand(); }}
+            aria-label="Previous strand"
+          >
+            ‹
+          </button>
+          <div className="nav-strip-dots">
+            {SKILL_DATA.map((c, i) => {
+              const active = i === selCompIdx;
+              const hasMarked = marks[c.code] != null;
+              return (
+                <div key={c.code} className="nav-strip-dot-col">
+                  <div style={{
+                    width: active ? 9 : 5, height: active ? 9 : 5, borderRadius: '50%',
+                    backgroundColor: active ? COLORS.accent : (hasMarked ? COLORS.accent : COLORS.bone),
+                    opacity: active ? 1 : (hasMarked ? 0.55 : 1),
+                    transition: 'all 360ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+                  }} />
+                  <div style={{
+                    fontSize: 8, fontWeight: 600, letterSpacing: '0.06em',
+                    color: active ? COLORS.charcoal : COLORS.graphite,
+                    textAlign: 'center', lineHeight: 1.2, maxWidth: 38,
+                    wordBreak: 'break-word',
+                  }}>
+                    {STRAND_SHORT_NAMES[c.code]}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <button
+            className="nav-strip-arrow"
+            onClick={(e) => { e.stopPropagation(); nextStrand(); }}
+            aria-label="Next strand"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+
+      {/* ACTIONS */}
+      <div className="drawer-actions">
+        <button className="drawer-btn primary" onClick={openTest}>
+          TEST
+        </button>
+        <button className="drawer-btn" onClick={openDashboard}>
+          DIAGNOSTIC
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// DASHBOARD — glitch-in HUD
+//
+// Rendered over the helix (helix is hidden via visibility while this is
+// up). Uses CSS animations for the glitch + stagger. The vbar + overall
+// bar use CSS custom properties to drive their scale animation so the
+// target is in pure CSS — reliable and cheap.
+// ──────────────────────────────────────────────────────────────────────
+function AnimatedNumber({ value, duration = 1400, delay = 700, format = (n) => Math.round(n) }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    let raf = null;
+    let startedAt = null;
+    const start = 0;
+    const t0 = performance.now() + delay;
+    const loop = (now) => {
+      if (now < t0) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      if (startedAt == null) startedAt = now;
+      const elapsed = now - startedAt;
+      const p = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - p, 3); // cubic ease-out
+      setDisplay(start + (value - start) * eased);
+      if (p < 1) raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => { if (raf) cancelAnimationFrame(raf); };
+  }, [value, duration, delay]);
+  return format(display);
+}
+
+function Dashboard({ marks, athleteName, onClose, onTest }) {
+  const { perStrand, overall } = useMemo(() => computeProgress(marks), [marks]);
+  const dominant = useMemo(() => computeDominantPattern(perStrand), [perStrand]);
+  const focus = useMemo(() => computeFocus(perStrand, overall), [perStrand, overall]);
+  const overallPct = Math.round(overall * 100);
+  const displayName = (athleteName || 'ATHLETE').toUpperCase();
+
+  return (
+    <div className="dash-root">
+      <div className="dash-scroll noscroll">
+        <div className="dash-header">
+          <div>
+            <div className="dash-title">Ring Muscle-Up · Skill DNA · Diagnostic</div>
+            <div className="dash-name rgb-split">{displayName}</div>
+          </div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button className="dash-close" onClick={onTest}>RETEST</button>
+            <button className="dash-close" onClick={onClose}>CLOSE · ESC</button>
+          </div>
+        </div>
+
+        {/* OVERALL PROGRESS */}
+        <div className="dash-widget d1">
+          <span className="bracket tl" /><span className="bracket tr" />
+          <span className="bracket bl" /><span className="bracket br" />
+          <div className="dash-widget-label">Muscle-Up Progress</div>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 24, flexWrap: 'wrap' }}>
+            <div className="overall-num mono rgb-split">
+              <AnimatedNumber value={overallPct} />
+              <span className="overall-unit">%</span>
+            </div>
+            <div style={{ flex: 1, minWidth: 220 }}>
+              <div className="overall-bar-track">
+                <div
+                  className="overall-bar-fill bar-fill"
+                  style={{ '--tgt': overall }}
+                />
+              </div>
+              <div style={{
+                marginTop: 10,
+                display: 'flex', justifyContent: 'space-between',
+                fontSize: 9, fontWeight: 600, letterSpacing: '0.22em',
+                color: COLORS.graphite, textTransform: 'uppercase',
+              }}>
+                <span>Beginner</span>
+                <span>Unlock Muscle-Up</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* STRAND MATRIX */}
+        <div className="dash-widget d2">
+          <span className="bracket tl" /><span className="bracket tr" />
+          <span className="bracket bl" /><span className="bracket br" />
+          <div className="dash-widget-label">Strand Progression Matrix</div>
+          <div className="matrix">
+            {SKILL_DATA.map(c => {
+              const t = perStrand[c.code];
+              const pct = Math.round(t.pct * 100);
+              return (
+                <div className="m-col" key={c.code}>
+                  <div className="m-bar">
+                    <div
+                      className="m-bar-fill vbar-fill"
+                      style={{ '--tgt': t.pct }}
+                    />
+                  </div>
+                  <div className="m-code">{STRAND_SHORT_NAMES[c.code]}</div>
+                  <div className="m-pct mono">
+                    <AnimatedNumber value={pct} format={(n) => `${Math.round(n)}%`} />
+                  </div>
+                  <div style={{
+                    fontSize: 9, color: COLORS.graphite, fontWeight: 500,
+                    letterSpacing: '0.06em',
+                  }} className="mono">
+                    {t.achieved}/{t.max}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* PATTERN + FOCUS */}
+        <div className="dash-row">
+          <div className="dash-widget d3">
+            <span className="bracket tl" /><span className="bracket tr" />
+            <span className="bracket bl" /><span className="bracket br" />
+            <div className="dash-widget-label">Dominant Pattern</div>
+            <div className="dtag rgb-split">{dominant}</div>
+            <div className="dsub">
+              {dominant === 'PUSHING' && 'Your push strands (dip depth, push strength, top lockout) are ahead of your pull strands. Prioritise pull work to keep things balanced.'}
+              {dominant === 'PULLING' && 'Your pull strands (false grip, pull strength, lockoff) are ahead of your push strands. Prioritise push work to keep things balanced.'}
+              {dominant === 'BALANCED' && 'Your push and pull strands are progressing at similar rates. Keep your programming balanced.'}
+              {dominant === '—' && 'Test yourself (press T) to see whether you lean push or pull.'}
+            </div>
+          </div>
+
+          <div className="dash-widget d4">
+            <span className="bracket tl" /><span className="bracket tr" />
+            <span className="bracket bl" /><span className="bracket br" />
+            <div className="dash-widget-label">Weakest Link</div>
+            <div className="dtag accent rgb-split">{focus}</div>
+            <div className="dsub">
+              {focus !== '—'
+                ? 'The biggest weak point in your chain. This is the strand holding everything else back — fix this first and the whole system moves faster.'
+                : 'Test yourself (press T) to reveal the weakest link in your chain.'}
+            </div>
+          </div>
+        </div>
+
+        {/* footer hint */}
+        <div style={{
+          marginTop: 24,
+          textAlign: 'center',
+          fontSize: 9, fontWeight: 600, letterSpacing: '0.22em',
+          color: COLORS.graphite, textTransform: 'uppercase',
+          opacity: 0.7,
+        }}>
+          Press D or Escape to return · T to retest
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// TestFlow — 7-step self-test walkthrough.
+//
+// One slide per strand, in SKILL_DATA order. Athlete picks their highest
+// achievable level for each strand. Selection writes straight into the
+// profile store (setMark). Completion auto-opens the diagnostic HUD so
+// they see their DNA readout immediately.
+// ──────────────────────────────────────────────────────────────────────
+function TestFlow({ profile, setMark, onFinish, onClose }) {
+  const [step, setStep] = useState(0);
+  const comp = SKILL_DATA[step];
+  const selected = profile.marks[comp.code];
+
+  const pick = (levelIdx) => {
+    // Toggle off if you click the already-picked level; otherwise set.
+    if (selected === levelIdx) setMark(comp.code, null);
+    else setMark(comp.code, levelIdx);
+  };
+
+  const next = () => {
+    if (step < SKILL_DATA.length - 1) setStep(s => s + 1);
+    else onFinish();
+  };
+  const prev = () => { if (step > 0) setStep(s => s - 1); };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'Enter') { next(); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { prev(); e.preventDefault(); }
+      else if (e.key === 'Escape') { onClose(); e.preventDefault(); }
+      else if (/^[1-9]$/.test(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        if (idx < comp.levels.length) pick(idx);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [step, selected]);
+
+  const isLast = step === SKILL_DATA.length - 1;
+
+  return (
+    <div className="test-root">
+      <div className="test-header">
+        <div>
+          <div className="test-step mono">
+            Strand {String(step + 1).padStart(2, '0')} / {String(SKILL_DATA.length).padStart(2, '0')}
+          </div>
+          <div className="test-name">{comp.name}</div>
+          <div className="test-code mono">{comp.code} · {comp.levels.length} levels</div>
+        </div>
+        <button className="test-close" onClick={onClose}>CLOSE · ESC</button>
+      </div>
+
+      <div className="test-body" key={comp.code}>
+        {comp.image && (
+          <img className="test-ref-image" src={`images/${comp.image}`} alt={`${comp.name} reference`} />
+        )}
+        <div className="test-prompt">
+          {comp.showForm && (
+            <>
+              <strong style={{ color: COLORS.charcoal, fontWeight: 600 }}>Component standard.</strong> {comp.form}
+              <br /><br />
+            </>
+          )}
+          {comp.testInstruction}
+        </div>
+        {comp.levels.map((lv, i) => (
+          <div
+            key={i}
+            className={`test-level ${selected === i ? 'selected' : ''}`}
+            onClick={() => pick(i)}
+            style={{ animationDelay: `${80 + i * 55}ms` }}
+          >
+            <div className="test-level-num mono">{lv.n}</div>
+            <div className="test-level-body">
+              <div className="test-level-std">{lv.s}</div>
+              {lv.p && <div className="test-level-form">{lv.p}</div>}
+            </div>
+            <div className="test-level-check">
+              {selected === i ? '✓' : ''}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="test-footer">
+        <div className="test-dots">
+          {SKILL_DATA.map((c, i) => (
+            <div
+              key={c.code}
+              className={`test-dot ${i < step ? 'done' : ''} ${i === step ? 'active' : ''}`}
+            />
+          ))}
+        </div>
+        <div className="test-nav">
+          <button className="test-btn" onClick={prev} disabled={step === 0}>BACK</button>
+          <button className="test-btn primary" onClick={next}>
+            {isLast ? 'SEE MY DNA' : 'NEXT'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// IdentityModal — first-run capture of name + email. No password.
+// ──────────────────────────────────────────────────────────────────────
+function IdentityModal({ profile, onSave, onCancel, canCancel }) {
+  const [name, setName]   = useState(profile.name || '');
+  const [email, setEmail] = useState(profile.email || '');
+  const [consent, setConsent] = useState(!!(profile.consent && profile.consent.given));
+  const trimmedName = name.trim();
+  const trimmedEmail = email.trim();
+  // Require a properly-formed email now that we're persisting it for contact.
+  const emailOk = /.+@.+\..+/.test(trimmedEmail);
+  const canSave = trimmedName.length > 0 && emailOk && consent;
+
+  const submit = (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!canSave) return;
+    onSave(trimmedName, trimmedEmail, consent);
+  };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Enter' && canSave) submit();
+      else if (e.key === 'Escape' && canCancel) onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canSave, trimmedName, trimmedEmail, consent]);
+
+  return (
+    <div className="id-backdrop">
+      <form className="id-card" onSubmit={submit}>
+        <div className="id-eyebrow">Ring Muscle-Up · Skill DNA</div>
+        <div className="id-title">Who's training?</div>
+        <div className="id-sub">
+          Your email lets us sync your Skill DNA across devices so you can always pick up where you left off. Your data is kept private.
+        </div>
+
+        <div className="id-field">
+          <div className="id-label">Name</div>
+          <input
+            className="id-input"
+            type="text"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder="e.g. Michael Fernandez"
+            autoFocus
+          />
+        </div>
+
+        <div className="id-field">
+          <div className="id-label">Email</div>
+          <input
+            className="id-input"
+            type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="you@domain.com"
+          />
+        </div>
+
+        <label className="id-consent">
+          <input
+            type="checkbox"
+            className="id-consent-box"
+            checked={consent}
+            onChange={e => setConsent(e.target.checked)}
+          />
+          <span className="id-consent-text">{CONSENT_COPY}</span>
+        </label>
+
+        <div className="id-actions">
+          {canCancel && (
+            <button type="button" className="id-btn ghost" onClick={onCancel}>CANCEL</button>
+          )}
+          <button type="submit" className="id-btn primary" disabled={!canSave}>
+            BEGIN
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// App
+// ──────────────────────────────────────────────────────────────────────
+function App() {
+  const profileApi = useProfile();
+  const { profile, setIdentity, setMark } = profileApi;
+  const nav = useNavigation(profileApi);
+  const { isMobile } = useViewport();
+  const canvasWrapRef = useRef();
+
+  const zoomRef = useRef(nav.zoom);
+  useEffect(() => { zoomRef.current = nav.zoom; }, [nav.zoom]);
+
+  useTouchGestures(canvasWrapRef, nav, zoomRef);
+
+  const atlasVisible = nav.view === 'atlas';
+
+  const handleIdentitySave = (name, email, consent) => {
+    setIdentity(name, email, consent);
+    // If this is the first run (no marks yet), step straight into the test.
+    if (Object.keys(profile.marks).length === 0) {
+      nav.openTest();
+    } else {
+      nav.setView('atlas');
+    }
+  };
+
+  const finishTest = () => {
+    nav.openDashboard();
+  };
+
+  return (
+    <div style={{ width: '100vw', height: '100vh', position: 'relative', background: COLORS.bg }}>
+      <div
+        ref={canvasWrapRef}
+        style={{
+          position: 'absolute', inset: 0, touchAction: 'none',
+          visibility: atlasVisible || nav.view === 'test' ? 'visible' : 'hidden',
+        }}
+      >
+        <Canvas
+          camera={{ position: [0, 4.2, isMobile ? 19 : 15], fov: isMobile ? 48 : 42 }}
+          gl={{ antialias: true, preserveDrawingBuffer: false }}
+          dpr={[1, 2]}
+        >
+          <Scene
+            selCompIdx={nav.selCompIdx}
+            selLevelIdx={nav.selLevelIdx}
+            zoom={nav.zoom}
+            studyMode={nav.studyMode}
+            isMobile={isMobile}
+            marks={nav.marks}
+          />
+        </Canvas>
+      </div>
+
+      {atlasVisible && (isMobile
+        ? <MobileTopDrawer nav={nav} athleteName={profile.name} />
+        : <DesktopOverlay nav={nav} athleteName={profile.name} />
+      )}
+
+      {nav.view === 'test' && (
+        <TestFlow
+          key={nav.testKey}
+          profile={profile}
+          setMark={setMark}
+          onFinish={finishTest}
+          onClose={nav.closeTest}
+        />
+      )}
+
+      {nav.view === 'dashboard' && (
+        <Dashboard
+          key={nav.dashKey}
+          marks={nav.marks}
+          athleteName={profile.name}
+          onClose={nav.closeDashboard}
+          onTest={nav.openTest}
+        />
+      )}
+
+      {nav.view === 'identity' && (
+        <IdentityModal
+          profile={profile}
+          onSave={handleIdentitySave}
+          onCancel={() => nav.setView('atlas')}
+          canCancel={!!(profile.name && profile.email && profile.consent && profile.consent.given)}
+        />
+      )}
+    </div>
+  );
+}
+
+const root = createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
